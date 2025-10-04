@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Administração - Navalha de Ouro</title>
+<style>
+body{font-family:sans-serif;background:#111;color:#fff;padding:20px;}
+h1,h2{color:#FFD54A;}
+input,button{padding:8px;border-radius:5px;border:none;}
+button{cursor:pointer;margin:2px;}
+.locked{background:red;color:#fff;}
+.unlocked{background:green;color:#fff;}
+table{width:100%;border-collapse:collapse;margin-top:20px;}
+th,td{border:1px solid #333;padding:8px;text-align:left;}
+</style>
+</head>
+<body>
+
+<h1>Administração - Navalha de Ouro</h1>
+<div id="login">
+  <label>Senha: <input type="password" id="senha"></label>
+  <button onclick="login()">Entrar</button>
+</div>
+
+<div id="admin-panel" style="display:none;">
+  <h2>Agendamentos</h2>
+  <table id="agenda-table">
+    <thead>
+      <tr><th>Data</th><th>Horário</th><th>Cliente</th><th>Telefone</th><th>Serviço</th><th>Ações</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  <button onclick="logout()">Sair</button>
+</div>
+
+<script>
+const SENHA_ADMIN="1234";
+let bookedSlots=JSON.parse(localStorage.getItem('bookedSlots')||"{}");
+
+function login(){
+  const senha=document.getElementById('senha').value;
+  if(senha===SENHA_ADMIN){
+    document.getElementById('login').style.display="none";
+    document.getElementById('admin-panel').style.display="block";
+    renderAgenda();
+  }else{
+    alert("Senha incorreta.");
+  }
+}
+
+function logout(){
+  document.getElementById('login').style.display="block";
+  document.getElementById('admin-panel').style.display="none";
+}
+
+function renderAgenda(){
+  const tbody=document.querySelector("#agenda-table tbody");
+  tbody.innerHTML="";
+  for(let data in bookedSlots){
+    for(let hora in bookedSlots[data]){
+      let row=document.createElement("tr");
+      const agendamento=bookedSlots[data][hora];
+      row.innerHTML=`
+        <td>${data}</td>
+        <td>${hora}</td>
+        <td>${agendamento.nome}</td>
+        <td>${agendamento.tel}</td>
+        <td>${agendamento.servico}</td>
+        <td>
+          <button onclick="desbloquear('${data}','${hora}')">Desbloquear</button>
+          <button onclick="bloquear('${data}','${hora}')">Bloquear</button>
+        </td>
+      `;
+      tbody.appendChild(row);
+    }
+  }
+}
+
+function desbloquear(data,hora){
+  if(bookedSlots[data] && bookedSlots[data][hora]){
+    delete bookedSlots[data][hora];
+    if(Object.keys(bookedSlots[data]).length===0) delete bookedSlots[data];
+    localStorage.setItem('bookedSlots',JSON.stringify(bookedSlots));
+    renderAgenda();
+  }
+}
+
+function bloquear(data,hora){
+  bookedSlots[data]=bookedSlots[data]||{};
+  bookedSlots[data][hora]={nome:"Bloqueado",tel:"-",servico:"Bloqueado"};
+  localStorage.setItem('bookedSlots',JSON.stringify(bookedSlots));
+  renderAgenda();
+}
+</script>
+</body>
+</html>
